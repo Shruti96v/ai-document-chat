@@ -1,0 +1,36 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  input,
+  textarea,
+  select {
+    font-size: 1rem;
+  }
+
+  :focus-visible {
+    outline: 2px solid #2563eb;
+    outline-offset: 2px;
+  }
+}
+
+/* Defer validation error visuals until after user interaction */
+input:user-invalid,
+textarea:user-invalid {
+  border-color: #dc2626;
+  background-color: #fef2f2;
+}
+
+/* Native dialog backdrop + reduced-motion support */
+dialog::backdrop {
+  background-color: rgba(15, 23, 42, 0.55);
+  backdrop-filter: blur(2px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-spin {
+    animation: none;
+    opacity: 0.7;
+  }
+}

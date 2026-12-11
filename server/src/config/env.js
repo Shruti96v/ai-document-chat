@@ -34,7 +34,7 @@ const envSchema = z.object({
   EMBEDDING_PROVIDER: z.enum(['gemini', 'huggingface', 'local']).default('gemini'),
 
   GEMINI_API_KEY: z.string().optional().default(''),
-  GEMINI_LLM_MODEL: z.string().default('gemini-2.5-flash'),
+  GEMINI_LLM_MODEL: z.string().default('gemini-3.5-flash-lite'),
   GEMINI_EMBEDDING_MODEL: z.string().default('gemini-embedding-001'),
   EMBEDDING_DIMENSIONS: z.coerce.number().int().positive().default(768),
 

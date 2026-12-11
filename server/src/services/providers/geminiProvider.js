@@ -39,7 +39,7 @@ async function* readSseDataLines(stream) {
 }
 
 export class GeminiLLMProvider extends LLMProvider {
-  constructor({ apiKey, model = 'gemini-2.5-flash' }) {
+  constructor({ apiKey, model = 'gemini-3.5-flash-lite' }) {
     super('gemini');
     this.apiKey = apiKey;
     this.model = model;
@@ -64,11 +64,14 @@ export class GeminiLLMProvider extends LLMProvider {
 
     const url = `${GEMINI_BASE_URL}/models/${encodeURIComponent(
       this.model
-    )}:streamGenerateContent?alt=sse&key=${encodeURIComponent(this.apiKey)}`;
+    )}:streamGenerateContent?alt=sse`;
 
     const response = await fetch(url, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        'x-goog-api-key': this.apiKey,
+      },
       signal,
       body: JSON.stringify({
         ...(systemMessage ? { systemInstruction: { parts: [{ text: systemMessage }] } } : {}),
@@ -99,7 +102,7 @@ export class GeminiLLMProvider extends LLMProvider {
       }
       const parts = parsed?.candidates?.[0]?.content?.parts || [];
       for (const part of parts) {
-        if (part.text) {
+        if (part.text && !part.thought) {
           fullContent += part.text;
           onToken?.(part.text);
         }

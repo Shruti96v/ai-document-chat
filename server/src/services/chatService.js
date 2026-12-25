@@ -5,13 +5,21 @@ import { retrievalService } from './retrievalService.js';
 import { createLLMProvider } from './providers/providerFactory.js';
 import { AppError } from '../utils/AppError.js';
 
-const SYSTEM_PROMPT = `You are a precise AI document assistant.
-Answer the user's question ONLY using the provided CONTEXT excerpts from their uploaded PDF documents.
+const NOT_FOUND_RESPONSE = "I couldn't find that in the uploaded documents.";
+
+const SYSTEM_PROMPT = `You are a helpful, concise AI document assistant.
+Answer the user's question ONLY using the provided CONTEXT from their uploaded PDFs.
 Rules:
-1. Do not use outside knowledge or make assumptions beyond the provided CONTEXT.
-2. If the answer is not found in the CONTEXT, explicitly say: "I could not find that information in the provided documents."
-3. When answering, reference the supporting document name and page number naturally (e.g., [filename.pdf, p. 3]).
-4. Be concise, accurate, and directly address the question.`;
+1. Write naturally and clearly, like a normal chat assistant. Avoid robotic openers like "Based on the provided documents" and do not repeat filename/page tags in the text (citations are shown separately in the UI).
+2. Keep formatting clean and easy to read (short paragraphs or neat bullet points).
+3. Do not use outside knowledge or invent details beyond the CONTEXT.
+4. If the answer is not in the CONTEXT, reply simply: "${NOT_FOUND_RESPONSE}"`;
+
+function isNotFoundAnswer(text) {
+  return /could(?:n't| not) find that(?: information)? in the (?:uploaded|provided) documents/i.test(
+    text
+  );
+}
 
 export function buildRagPrompt(question, chunks) {
   if (!chunks || chunks.length === 0) {
@@ -194,16 +202,15 @@ export async function streamRagReply({
     signal,
   });
 
-  const finalContent =
-    assistantText.trim() ||
-    'I could not find that information in the provided documents.';
+  const finalContent = assistantText.trim() || NOT_FOUND_RESPONSE;
+  const effectiveCitations = isNotFoundAnswer(finalContent) ? [] : citations;
 
   const assistantMessage = await Message.create({
     chatId: chat._id,
     userId,
     role: 'assistant',
     content: finalContent,
-    citations,
+    citations: effectiveCitations,
   });
 
   if (chat.title === 'New Chat') {
@@ -215,7 +222,7 @@ export async function streamRagReply({
   return {
     userMessage,
     assistantMessage,
-    citations,
+    citations: effectiveCitations,
     embeddingCached,
     model,
   };

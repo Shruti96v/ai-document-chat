@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Send, Loader2, Bot, User as UserIcon, StopCircle, FileText } from 'lucide-react';
 import { CitationList } from './CitationList.jsx';
+import { MarkdownText } from './MarkdownText.jsx';
 import { AlertBanner } from '../common/AlertBanner.jsx';
 
 export function ChatWindow({
@@ -122,7 +123,7 @@ export function ChatWindow({
                 Ask anything about {selectedDocIds.length > 0 ? 'the selected PDF(s)' : 'your uploaded PDFs'}
               </p>
               <p className="mt-1 text-xs text-slate-500">
-                Answers are strictly grounded in retrieved document chunks and include page citations.
+                Get clear, direct answers from your documents.
               </p>
             </div>
           ) : (
@@ -145,10 +146,17 @@ export function ChatWindow({
                         : 'border border-slate-200 bg-white text-slate-800'
                     }`}
                   >
-                    <div className="whitespace-pre-wrap break-words">
-                      {msg.content || (msg.isStreaming ? '...' : '')}
-                    </div>
-                    {!isUser && <CitationList citations={msg.citations} />}
+                    {isUser ? (
+                      <div className="whitespace-pre-wrap break-words">{msg.content}</div>
+                    ) : msg.content ? (
+                      <MarkdownText content={msg.content} />
+                    ) : (
+                      <div className="flex items-center gap-2 text-slate-400">
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                        <span>Thinking...</span>
+                      </div>
+                    )}
+                    {!isUser && !msg.isStreaming && <CitationList citations={msg.citations} />}
                   </div>
                   {isUser && (
                     <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-200 text-slate-700">

@@ -176,8 +176,11 @@ export async function streamChatQuestion({
         if (frame.trim()) processFrame(frame);
       }
     }
+    buffer += decoder.decode();
     if (buffer.trim()) {
-      processFrame(buffer);
+      for (const frame of buffer.split(/\r?\n\r?\n/)) {
+        if (frame.trim()) processFrame(frame);
+      }
     }
   } finally {
     reader.releaseLock();

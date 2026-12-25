@@ -4,34 +4,41 @@ import { AppError } from '../../utils/AppError.js';
 const GEMINI_BASE_URL = 'https://generativelanguage.googleapis.com/v1beta';
 
 /**
- * Parses Server-Sent Events lines from a Web ReadableStream.
+ * Parses Server-Sent Events frames (`data: ...` separated by blank lines) from a Web ReadableStream.
  */
 async function* readSseDataLines(stream) {
   const reader = stream.getReader();
   const decoder = new TextDecoder();
   let buffer = '';
 
+  const extractFrameData = (frame) => {
+    const dataLines = [];
+    for (const line of frame.split(/\r?\n/)) {
+      if (line.startsWith('data:')) {
+        dataLines.push(line.slice(5).trim());
+      }
+    }
+    const joined = dataLines.join('\n').trim();
+    return joined && joined !== '[DONE]' ? joined : null;
+  };
+
   try {
     while (true) {
       const { value, done } = await reader.read();
       if (done) break;
       buffer += decoder.decode(value, { stream: true });
-      const lines = buffer.split(/\r?\n/);
-      buffer = lines.pop() ?? '';
+      const frames = buffer.split(/\r?\n\r?\n/);
+      buffer = frames.pop() ?? '';
 
-      for (const line of lines) {
-        const trimmed = line.trim();
-        if (trimmed.startsWith('data:')) {
-          const data = trimmed.slice(5).trim();
-          if (data && data !== '[DONE]') {
-            yield data;
-          }
-        }
+      for (const frame of frames) {
+        const data = extractFrameData(frame);
+        if (data) yield data;
       }
     }
-    if (buffer.trim().startsWith('data:')) {
-      const data = buffer.trim().slice(5).trim();
-      if (data && data !== '[DONE]') yield data;
+    buffer += decoder.decode();
+    if (buffer.trim()) {
+      const data = extractFrameData(buffer);
+      if (data) yield data;
     }
   } finally {
     reader.releaseLock();
@@ -78,7 +85,10 @@ export class GeminiLLMProvider extends LLMProvider {
         contents,
         generationConfig: {
           temperature,
-          maxOutputTokens: 2048,
+          maxOutputTokens: 4096,
+          thinkingConfig: {
+            thinkingLevel: 'minimal',
+          },
         },
       }),
     });
